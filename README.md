@@ -1,28 +1,35 @@
-# README #
+# Chunk Download Chrome Plugin
 
+A Chrome extension that downloads a file in chunks using HTML5 Web Workers, originally built as a job interview assignment.
 
-### What is this repository for? ###
+How it works: it checks `Range` support with a HEAD request, splits the file across worker threads (5 threads, ~20% each; thread count configurable via `thread_count` in enums), each worker requests its byte range (`Range: bytes=0-100` style, expecting HTTP 206 Partial Content), then the chunks are merged and a download is triggered.
 
-* Chrome plugin to perform chunked download using HTML5 WebWorker threads
-* 1.0
+## Live demo (GitHub Pages)
 
-### How do I get set up? ###
+Demo URL after Pages is enabled: https://ashokrao1.github.io/chunk_download_chrome_plugin/
 
-* Clone the repo
-* goto chrome://extensions/, enable Developer mode, Load unpacked and select chromefiledownload/WebContent (Manifest V3, HTTPS only). Do not use the old download.crx.
+A `gh-pages` branch is already prepared. To switch Pages on (one-time, repo owner):
+Settings -> Pages -> Deploy from a branch -> `gh-pages` / `/ (root)` -> Save.
+Settings link: https://github.com/ashokrao1/chunk_download_chrome_plugin/settings/pages
 
+Note: GitHub Pages can only serve the demo/readme page (`index.html`). The extension itself must be loaded unpacked as below.
 
-### Who do I talk to? ###
+## Run / test (load unpacked)
 
-* Ashok Rao
+1. Clone this repo.
+2. Open `chrome://extensions/`, enable **Developer mode**.
+3. Click **Load unpacked** and select `chromefiledownload/WebContent`.
+4. Do **not** use the old `download.crx` binary in the repo — it is outdated.
 
-### How does it work? ###
+## Security fixes (Dec 2026)
 
-* Chunked download on a file can be performed using "Range" request Headers
-* Range can be mentioned in request header using the following notation: "Range" : "bytes=0-100" (0-100 specifies the server that only first 100 bytes need to be downloaded)
-* If server supports "Range", returns payload with Partial content with http response code 206
-* "Range" support is checked using http HEAD call and the total length is noted down
-* 5 threads are instantiated using HTML5 WebWorker APIs, each thread downloads 20% of the content simultaneously (6 being the maximun number of concurrent requests chrome can establish with the server)
-* There is a limit on number of concurrent requests from a client and thread count can be configured (thread_count in enums)
-* On each thread completing the download job, content is returned to parent and thread is terminated
-* Finally, all file chunks are merged and a download is triggered
+- Manifest V2 -> **Manifest V3**.
+- Host permissions narrowed to HTTPS only (was `http://*/` + `https://*/`).
+- Download URL validated to be HTTPS before use.
+- jQuery 2.1.4 -> 3.7.1.
+
+## Limitations
+
+- Old assignment code; only works for servers that support `Range` requests and allow the cross-origin fetch.
+- Bootstrap 3.3.5 CSS is still referenced in the popup (its JS is not loaded).
+- The old `download.crx` binary remains in the repo for history — do not install it.
