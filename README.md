@@ -9,7 +9,7 @@
 ### How do I get set up? ###
 
 * Clone the repo
-* goto chrome://extensions/ and drag and drop download.crx into the window
+* goto chrome://extensions/, enable Developer mode, Load unpacked and select chromefiledownload/WebContent (Manifest V3, HTTPS only). Do not use the old download.crx.
 
 
 ### Who do I talk to? ###

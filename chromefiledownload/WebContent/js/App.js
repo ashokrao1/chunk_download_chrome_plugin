@@ -66,6 +66,7 @@ jQuery(function($) {
 			download: function(e){
 				//get URL and validate
 				this.url = this.$input.val().trim();
+			try { var parsed = new URL(this.url); if (parsed.protocol !== "https:") { return; } this.url = parsed.href; } catch (e) { return; }
 
 				/**
 				 * A call with HTTP method HEAD
