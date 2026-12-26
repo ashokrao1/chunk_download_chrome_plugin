@@ -86,7 +86,7 @@ jQuery(function($) {
 				 * if response code is 206 then the server supports chunked download
 				 * process with multiple thread
 				 */
-				if(xhr.statusCode().status === 206 && xhr.getResponseHeader("Content-Length")){
+				if(xhr.statusCode().status === 206 && parseInt(xhr.getResponseHeader("Content-Length"),10) >= enums.thread_count){
 					//supports partial content
 					var sLength = xhr.getResponseHeader("Content-Length"),//bytes
 					iLength = parseInt(sLength),
