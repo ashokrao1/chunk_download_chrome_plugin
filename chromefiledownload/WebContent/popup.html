@@ -7,7 +7,7 @@
  -->
 <html>
 <head>
-<title>Getting Started Extension's Popup</title>
+<title>Fast Download</title>
 <!-- Latest compiled and minified CSS -->
 <link rel="stylesheet" href="lib/bootstrap/css/bootstrap.min.css">
 <style>
@@ -15,7 +15,7 @@
 		width: 98%;
 		margin: 5px;
 	}
-	.downlaod-btn{
+	.download-btn{
 		margin: 5px;
 	}
 	body{
@@ -26,9 +26,11 @@
 </head>
 <body>
 	<section id="app">
+		<label for="search">File URL (https)</label>
 		<input id="search" class="urlbox" type="url"
-			placeholder="Enter a valid URL and click on download">
-		<button id="download" class="downlaod-btn" type="button">Download</button>
+			placeholder="https://example.com/file.zip">
+		<button id="download" class="download-btn" type="button">Download</button>
+		<p id="status" role="status" aria-live="polite"></p>
 	</section>
 	<!-- load the scripts -->
 	<script src="lib/jquery.min.js"></script>

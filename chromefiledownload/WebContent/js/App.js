@@ -25,9 +25,7 @@ jQuery(function($) {
 					success: function(){
 						callback.apply( null, arguments );
 					},
-					error: function(){
-						//error handler
-					}
+					error: function(xhr){ if(oData.onError){ oData.onError(xhr); } }
 				});
 
 			}
@@ -63,10 +61,11 @@ jQuery(function($) {
 
 
 			},
+			_status: function(msg){ var el=document.getElementById("status"); if(el){ el.textContent=msg; } },
 			download: function(e){
 				//get URL and validate
 				this.url = this.$input.val().trim();
-			try { var parsed = new URL(this.url); if (parsed.protocol !== "https:") { return; } this.url = parsed.href; } catch (e) { return; }
+			try { var parsed = new URL(this.url); if (parsed.protocol !== "https:") { this._status("Enter a valid https:// URL."); return; } this.url = parsed.href; } catch (e) { this._status("Enter a valid https:// URL."); return; } this._status("Checking file...");
 
 				/**
 				 * A call with HTTP method HEAD
@@ -79,7 +78,7 @@ jQuery(function($) {
 					"headers": {
 						"Range" : "bytes=0-"
 					}
-				}, $.proxy(this._onGettingFilesize, this));
+				, "onError": $.proxy(function(){ this._status("Could not reach that URL. Check it and try again."); }, this) }, $.proxy(this._onGettingFilesize, this));
 			},
 			_onGettingFilesize: function(data, success, xhr){
 				/**
@@ -94,7 +93,7 @@ jQuery(function($) {
 					iRange = Math.floor(iLength/enums.thread_count),
 					that = this,
 					mime = xhr.getResponseHeader("Content-type"),
-					fileName = this.url.substring(this.url.lastIndexOf('/')+1),
+					fileName = (this.url.substring(this.url.lastIndexOf('/')+1).split(/[?#]/)[0] || 'download'),
 					aWorkers = [], //array to store worker instances
 					aBlobs = []; //array to store blob instances from each worker thread
 
@@ -119,7 +118,7 @@ jQuery(function($) {
 							 */
 							var start, end;
 							start = (i > 0) ? (iRange * i + 1) : 0; 
-							end = (i === enums.thread_count - 1) ? (iRange * (i + 1)) :  iLength; 
+							end = (i === enums.thread_count - 1) ? (iLength - 1) : (iRange * (i + 1)); 
 
 							//create i th worker with worker.js file
 							aWorkers[i] = new Worker("js/worker.js");
@@ -173,7 +172,8 @@ jQuery(function($) {
 									a.download = fileName;
 									//trigger download on the blob
 									a.click();
-									window.URL.revokeObjectURL(sObjUrl);
+									that._status("Download started.");
+									setTimeout(function(){ window.URL.revokeObjectURL(sObjUrl); }, 1000);
 								}
 								/**
 								 * terminate the worker thread on completing the job
