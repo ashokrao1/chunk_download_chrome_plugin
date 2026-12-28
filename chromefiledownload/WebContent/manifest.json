@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Fast Download",
   "description": "Fast download through https",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "action": {
     "default_icon": "icon.png",
     "default_popup": "popup.html",
@@ -12,6 +12,6 @@
     "activeTab"
   ],
   "host_permissions": [
-    "https://*/"
+    "https://*/*"
   ]
 }

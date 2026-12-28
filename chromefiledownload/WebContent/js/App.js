@@ -65,7 +65,7 @@ jQuery(function($) {
 			download: function(e){
 				//get URL and validate
 				this.url = this.$input.val().trim();
-			try { var parsed = new URL(this.url); if (parsed.protocol !== "https:") { this._status("Enter a valid https:// URL."); return; } this.url = parsed.href; } catch (e) { this._status("Enter a valid https:// URL."); return; } this._status("Checking file...");
+			try { var parsed = new URL(this.url); if (parsed.protocol !== "https:") { this._status("Enter a valid https:// URL."); return; } this.url = parsed.href; } catch (e) { this._status("Enter a valid https:// URL."); return; } this._status("Checking file..."); this.$download.prop("disabled", true);
 
 				/**
 				 * A call with HTTP method HEAD
@@ -78,7 +78,7 @@ jQuery(function($) {
 					"headers": {
 						"Range" : "bytes=0-"
 					}
-				, "onError": $.proxy(function(){ this._status("Could not reach that URL. Check it and try again."); }, this) }, $.proxy(this._onGettingFilesize, this));
+				, "onError": $.proxy(function(){ this.$download.prop("disabled", false); this._status("Could not reach that URL. Check it and try again."); }, this) }, $.proxy(this._onGettingFilesize, this));
 			},
 			_onGettingFilesize: function(data, success, xhr){
 				/**
@@ -93,7 +93,7 @@ jQuery(function($) {
 					iRange = Math.floor(iLength/enums.thread_count),
 					that = this,
 					mime = xhr.getResponseHeader("Content-type"),
-					fileName = (this.url.substring(this.url.lastIndexOf('/')+1).split(/[?#]/)[0] || 'download'),
+					fileName = (function(u){ var n = u.substring(u.lastIndexOf('/')+1).split(/[?#]/)[0]; try { n = decodeURIComponent(n); } catch(e) {} return n.replace(/[\\/:*?"<>|]/g, '_') || 'download'; })(this.url),
 					aWorkers = [], //array to store worker instances
 					aBlobs = []; //array to store blob instances from each worker thread
 
@@ -117,8 +117,9 @@ jQuery(function($) {
 							 * determine starting byte and end byte for chunk download
 							 */
 							var start, end;
-							start = (i > 0) ? (iRange * i + 1) : 0; 
-							end = (i === enums.thread_count - 1) ? (iLength - 1) : (iRange * (i + 1)); 
+							// Even partition: ranges exactly cover [0, iLength), incl. tiny files.
+							start = Math.floor(i * iLength / enums.thread_count);
+							end = Math.floor((i + 1) * iLength / enums.thread_count) - 1;
 
 							//create i th worker with worker.js file
 							aWorkers[i] = new Worker("js/worker.js");
@@ -144,7 +145,13 @@ jQuery(function($) {
 								/**
 								 * store blob data in array for each thread
 								 */
-								aBlobs[i] = e.data;
+								if(!e.data || !e.data.ok){
+								for(var k = 0; k < enums.thread_count; k++){ if(aWorkers[k]){ aWorkers[k].terminate(); } }
+								that.$download.prop("disabled", false);
+								that._status("Download failed (chunk " + (i + 1) + "). The server may not support range requests.");
+								return;
+							}
+							aBlobs[i] = e.data.blob;
 
 								/**
 								 * check if all the threads have returned data
@@ -159,6 +166,12 @@ jQuery(function($) {
 								}
 
 								if(bCheck){
+								var total = aBlobs.reduce(function(sum, b){ return sum + b.size; }, 0);
+								if(total !== iLength){
+									that.$download.prop("disabled", false);
+									that._status("Download incomplete: got " + total + " of " + iLength + " bytes. Try again.");
+									return;
+								}
 									/**
 									 * create a file by merging chunks
 									 */
@@ -172,6 +185,7 @@ jQuery(function($) {
 									a.download = fileName;
 									//trigger download on the blob
 									a.click();
+									that.$download.prop("disabled", false);
 									that._status("Download started.");
 									setTimeout(function(){ window.URL.revokeObjectURL(sObjUrl); }, 1000);
 								}
@@ -197,7 +211,11 @@ jQuery(function($) {
 					//append the hyperlink to document
 					document.body.appendChild(link);
 					link.href = this.url;
-					link.download = this.url.substring(this.url.lastIndexOf('/')+1);
+					link.target = "_blank";
+					link.rel = "noopener noreferrer";
+					link.download = this.url.substring(this.url.lastIndexOf('/')+1).split(/[?#]/)[0];
+					this.$download.prop("disabled", false);
+					this._status("Server does not support chunked download; started normal download.");
 					//trigger download on the blob
 					link.click();
 					

@@ -17,13 +17,17 @@ onmessage = function (e) {
 
      xhr.onload = function (e) {
          if (this.status === 206) {
-            
-             //create blob from reciived data
+             //create blob from received data
              var blob = new Blob([this.response], {
                  type: data.mime
              });
-             that.postMessage(blob);
+             that.postMessage({ ok: true, blob: blob });
+         } else {
+             that.postMessage({ ok: false, status: this.status });
          }
+     }
+     xhr.onerror = function () {
+         that.postMessage({ ok: false, status: 0 });
      }
      xhr.send();
  }
